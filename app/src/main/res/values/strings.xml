@@ -55,6 +55,12 @@
     <string name="field_name">Name</string>
     <string name="field_name_hint">e.g. Personal Maybank QR</string>
     <string name="field_provider">Provider</string>
+    <string name="field_bank_app">Bank / Payment App</string>
+    <string name="open_banking_app">Open Banking App</string>
+    <string name="bank_app_not_installed">%1$s is not installed on this device.</string>
+    <string name="bank_app_launch_failed">Could not open %1$s.</string>
+    <string name="open_play_store">Play Store</string>
+    <string name="play_store_unavailable">Could not open the Play Store.</string>
     <string name="field_provider_hint">e.g. Maybank</string>
     <string name="field_description">Description (optional)</string>
     <string name="field_description_hint">e.g. Main payment QR</string>

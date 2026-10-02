@@ -1,7 +1,9 @@
 package com.qrvault.ui.screens.details
 
 import android.content.Context
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.OpenInFull
@@ -32,6 +35,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -56,6 +60,9 @@ import coil.compose.AsyncImage
 import com.qrvault.R
 import com.qrvault.ui.LocalAppContainer
 import com.qrvault.ui.screens.details.DetailsViewModel.DetailsEvent
+import com.qrvault.util.BankApp
+import com.qrvault.util.BankAppLauncher
+import com.qrvault.util.BankLaunchResult
 import com.qrvault.util.DateFormatters
 import kotlinx.coroutines.launch
 
@@ -179,6 +186,21 @@ fun DetailsScreen(
                 }
             }
 
+            val bank = BankApp.fromKey(current.bankApp)
+            if (bank.isLaunchable) {
+                Spacer(Modifier.height(12.dp))
+                OutlinedButton(
+                    onClick = {
+                        scope.launch { launchBankApp(context, bank, snackbarHostState) }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.open_banking_app))
+                }
+            }
+
             Spacer(Modifier.height(24.dp))
 
             Text(
@@ -289,5 +311,37 @@ private fun InfoRow(
             text = value,
             style = MaterialTheme.typography.bodyMedium,
         )
+    }
+}
+/** Launches the selected banking app's regular launcher activity; never touches its content. */
+private suspend fun launchBankApp(
+    context: Context,
+    bank: BankApp,
+    snackbarHostState: SnackbarHostState,
+) {
+    when (val result = BankAppLauncher.prepare(bank, context.packageManager::getLaunchIntentForPackage)) {
+        is BankLaunchResult.Ready -> try {
+            context.startActivity(result.intent)
+        } catch (e: ActivityNotFoundException) {
+            snackbarHostState.showSnackbar(context.getString(R.string.bank_app_launch_failed, bank.displayName))
+        } catch (e: SecurityException) {
+            snackbarHostState.showSnackbar(context.getString(R.string.bank_app_launch_failed, bank.displayName))
+        }
+        BankLaunchResult.Unsupported ->
+            snackbarHostState.showSnackbar(context.getString(R.string.bank_app_launch_failed, bank.displayName))
+        BankLaunchResult.NotInstalled -> {
+            val storeUrl = bank.playStoreUrl
+            val outcome = snackbarHostState.showSnackbar(
+                message = context.getString(R.string.bank_app_not_installed, bank.displayName),
+                actionLabel = storeUrl?.let { context.getString(R.string.open_play_store) },
+            )
+            if (outcome == SnackbarResult.ActionPerformed && storeUrl != null) {
+                try {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(storeUrl)))
+                } catch (e: ActivityNotFoundException) {
+                    snackbarHostState.showSnackbar(context.getString(R.string.play_store_unavailable))
+                }
+            }
+        }
     }
 }

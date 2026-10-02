@@ -29,7 +29,7 @@ class QrVaultContainer(context: Context) {
         appContext,
         QrDatabase::class.java,
         "qr_vault.db",
-    ).build()
+    ).addMigrations(QrDatabase.MIGRATION_1_2).build()
 
     val imageStorage: QrImageStorage = PrivateImageStorage(appContext)
     val repository: QrRepository = QrRepository(database.qrItemDao(), imageStorage)

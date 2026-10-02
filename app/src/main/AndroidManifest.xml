@@ -7,6 +7,17 @@
         android:name="android.hardware.camera.any"
         android:required="false" />
 
+    <!-- Package visibility (Android 11+) so the launcher can see the selected banking apps. No permission involved. -->
+    <queries>
+        <package android:name="com.maybank2u.life" />
+        <package android:name="com.cimb.cimbocto" />
+        <package android:name="com.rhbgroup.rhbmobilebanking" />
+        <package android:name="com.pbb.mypb" />
+        <package android:name="my.com.hongleongconnect.mobileconnect" />
+        <package android:name="com.ambank.ambankonline" />
+        <package android:name="com.bsn.mybsn" />
+    </queries>
+
     <application
         android:name=".QrVaultApplication"
         android:allowBackup="false"

@@ -1,5 +1,6 @@
 package com.qrvault.data.local.database
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -10,6 +11,7 @@ data class QrItem(
     val provider: String,
     val description: String? = null,
     val imagePath: String,
+    @ColumnInfo(defaultValue = "NONE") val bankApp: String = "NONE",
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis(),
 )

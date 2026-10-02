@@ -4,6 +4,7 @@ import android.net.Uri
 import com.qrvault.data.local.database.QrItem
 import com.qrvault.data.local.database.QrItemDao
 import com.qrvault.data.local.storage.QrImageStorage
+import com.qrvault.util.BankApp
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.flow.Flow
@@ -226,5 +227,50 @@ class QrRepositoryTest {
         assertEquals(2L, found?.id)
         val missing = repository.getById(99)
         assertFalse(missing != null)
+    }
+
+    @Test
+    fun `addQr persists selected bank app`() = runBlocking {
+        val dao = FakeDao()
+        val repository = QrRepository(dao, FakeStorage())
+
+        repository.addQr(Uri.parse("content://p"), "My QR", "Maybank", null, BankApp.MAYBANK)
+
+        assertEquals(BankApp.MAYBANK, BankApp.fromKey(dao.items().single().bankApp))
+    }
+
+    @Test
+    fun `addQr defaults to no bank app`() = runBlocking {
+        val dao = FakeDao()
+        val repository = QrRepository(dao, FakeStorage())
+
+        repository.addQr(Uri.parse("content://p"), "My QR", "Maybank", null)
+
+        assertEquals(BankApp.NONE, BankApp.fromKey(dao.items().single().bankApp))
+    }
+
+    @Test
+    fun `updateQr persists changed bank app and keeps image`() = runBlocking {
+        val dao = FakeDao()
+        val repository = QrRepository(dao, FakeStorage())
+        dao.store(listOf(item(id = 5, imagePath = "old.jpg")))
+
+        repository.updateQr(dao.items().single(), null, "N", "P", null, BankApp.CIMB)
+
+        val saved = dao.items().single()
+        assertEquals(BankApp.CIMB, BankApp.fromKey(saved.bankApp))
+        assertEquals("old.jpg", saved.imagePath)
+    }
+
+    @Test
+    fun `existing records without a bank stay readable`() = runBlocking {
+        val dao = FakeDao()
+        // Constructed exactly as pre-feature code did: no bankApp argument.
+        dao.store(listOf(QrItem(id = 1, name = "Old", provider = "Maybank", imagePath = "a.jpg")))
+
+        val loaded = QrRepository(dao, FakeStorage()).getById(1)!!
+
+        assertEquals("Old", loaded.name)
+        assertEquals(BankApp.NONE, BankApp.fromKey(loaded.bankApp))
     }
 }

@@ -4,6 +4,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.RadioButton
+import androidx.compose.ui.semantics.Role
+import com.qrvault.util.BankApp
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -205,6 +210,13 @@ fun AddQrScreen(
                 placeholder = { Text(stringResource(R.string.field_description_hint)) },
             )
 
+            Spacer(Modifier.height(20.dp))
+
+            BankAppSelector(
+                selected = uiState.bankApp,
+                onSelected = viewModel::onBankAppChange,
+            )
+
             Spacer(Modifier.height(24.dp))
 
             Button(
@@ -264,6 +276,35 @@ private fun ImagePreviewBox(image: Any?) {
                     .aspectRatio(1.4f),
                 contentScale = ContentScale.Fit,
             )
+        }
+    }
+}
+@Composable
+private fun BankAppSelector(
+    selected: BankApp,
+    onSelected: (BankApp) -> Unit,
+) {
+    Text(
+        text = stringResource(R.string.field_bank_app),
+        style = MaterialTheme.typography.titleSmall,
+    )
+    Column(modifier = Modifier.selectableGroup()) {
+        BankApp.entries.forEach { bank ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectable(
+                        selected = bank == selected,
+                        onClick = { onSelected(bank) },
+                        role = Role.RadioButton,
+                    )
+                    .padding(vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(selected = bank == selected, onClick = null)
+                Spacer(Modifier.size(12.dp))
+                Text(text = bank.displayName, style = MaterialTheme.typography.bodyLarge)
+            }
         }
     }
 }

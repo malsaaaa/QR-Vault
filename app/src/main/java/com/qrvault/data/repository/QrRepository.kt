@@ -4,6 +4,7 @@ import android.net.Uri
 import com.qrvault.data.local.database.QrItem
 import com.qrvault.data.local.database.QrItemDao
 import com.qrvault.data.local.storage.QrImageStorage
+import com.qrvault.util.BankApp
 import kotlinx.coroutines.flow.Flow
 
 class ImageImportException(cause: Throwable) : Exception(cause)
@@ -24,6 +25,7 @@ class QrRepository(
         name: String,
         provider: String,
         description: String?,
+        bankApp: BankApp = BankApp.NONE,
     ): Result<Long> {
         val imageName = try {
             imageStorage.importImage(uri)
@@ -36,6 +38,7 @@ class QrRepository(
             provider = provider.trim(),
             description = description?.trim()?.takeIf { it.isNotEmpty() },
             imagePath = imageName,
+            bankApp = bankApp.key,
             createdAt = now,
             updatedAt = now,
         )
@@ -54,6 +57,7 @@ class QrRepository(
         name: String,
         provider: String,
         description: String?,
+        bankApp: BankApp = BankApp.NONE,
     ): Result<Unit> {
         val oldPath = item.imagePath
         val newPath = if (newImageUri != null) {
@@ -67,6 +71,7 @@ class QrRepository(
         }
         val updated = item.copy(
             imagePath = newPath,
+            bankApp = bankApp.key,
             name = name.trim(),
             provider = provider.trim(),
             description = description?.trim()?.takeIf { it.isNotEmpty() },

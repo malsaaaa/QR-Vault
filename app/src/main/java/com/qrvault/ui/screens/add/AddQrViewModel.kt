@@ -11,6 +11,7 @@ import com.qrvault.R
 import com.qrvault.data.local.database.QrItem
 import com.qrvault.data.repository.QrRepository
 import com.qrvault.ui.appContainer
+import com.qrvault.util.BankApp
 import com.qrvault.util.QrFormValidator
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +27,7 @@ data class AddQrUiState(
     val name: String = "",
     val provider: String = "",
     val description: String = "",
+    val bankApp: BankApp = BankApp.NONE,
     val selectedImage: Uri? = null,
     val saving: Boolean = false,
     val errors: Set<QrFormValidator.ValidationError> = emptySet(),
@@ -61,6 +63,7 @@ class AddQrViewModel(
                             name = current.name,
                             provider = current.provider,
                             description = current.description.orEmpty(),
+                            bankApp = BankApp.fromKey(current.bankApp),
                         )
                     }
                 }
@@ -90,6 +93,10 @@ class AddQrViewModel(
         _uiState.update { it.copy(description = value) }
     }
 
+    fun onBankAppChange(value: BankApp) {
+        _uiState.update { it.copy(bankApp = value) }
+    }
+
     fun onImageSelected(uri: Uri) {
         _uiState.update {
             it.copy(
@@ -113,6 +120,7 @@ class AddQrViewModel(
                     name = state.name,
                     provider = state.provider,
                     description = state.description,
+                    bankApp = state.bankApp,
                 ).map { state.item!!.id }
             } else {
                 repository.addQr(
@@ -120,6 +128,7 @@ class AddQrViewModel(
                     name = state.name,
                     provider = state.provider,
                     description = state.description,
+                    bankApp = state.bankApp,
                 )
             }
             _uiState.update { it.copy(saving = false) }
