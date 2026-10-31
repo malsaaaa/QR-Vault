@@ -4,6 +4,8 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.Settings
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,12 +23,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.OpenInFull
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Update
 import androidx.compose.material3.HorizontalDivider
@@ -60,6 +62,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.qrvault.R
 import com.qrvault.ui.LocalAppContainer
+import com.qrvault.ui.components.BankLogo
 import com.qrvault.ui.components.CenteredContent
 import com.qrvault.ui.components.DeleteQrDialog
 import com.qrvault.ui.components.QrPrimaryButton
@@ -73,9 +76,9 @@ import com.qrvault.ui.theme.ImmersiveBlack
 import com.qrvault.ui.theme.ImmersiveOnBlack
 import com.qrvault.ui.theme.QrPaper
 import com.qrvault.util.BankApp
-import com.qrvault.util.BankAppLauncher
-import com.qrvault.util.BankLaunchResult
+import com.qrvault.util.BankLaunchStrategies
 import com.qrvault.util.DateFormatters
+import com.qrvault.util.SmartLaunchResult
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -92,6 +95,7 @@ fun DetailsScreen(
     val scope = rememberCoroutineScope()
     val item by viewModel.item.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val paying by viewModel.paying.collectAsStateWithLifecycle()
     var showDeleteDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
@@ -100,6 +104,12 @@ fun DetailsScreen(
                 DetailsEvent.Deleted -> onBack()
                 DetailsEvent.Failed -> snackbarHostState.showSnackbar(
                     context.getString(R.string.error_generic),
+                )
+                is DetailsEvent.PayResult -> handlePayResult(
+                    context = context,
+                    result = event.result,
+                    snackbarHostState = snackbarHostState,
+                    onRetry = viewModel::onPayClicked,
                 )
             }
         }
@@ -193,13 +203,30 @@ fun DetailsScreen(
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        QrPrimaryButton(
-                            text = stringResource(R.string.open_fullscreen),
-                            onClick = { onOpenFullscreen(current.id) },
-                            icon = Icons.Filled.OpenInFull,
-                            modifier = Modifier.weight(1f),
+                    if (bank.isLaunchable) {
+                        PayAction(
+                            bank = bank,
+                            paying = paying,
+                            onPay = viewModel::onPayClicked,
                         )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        // Pay is the main action when a bank is linked; otherwise the viewer is.
+                        if (bank.isLaunchable) {
+                            QrTonalButton(
+                                text = stringResource(R.string.open_fullscreen),
+                                onClick = { onOpenFullscreen(current.id) },
+                                icon = Icons.Filled.OpenInFull,
+                                modifier = Modifier.weight(1f),
+                            )
+                        } else {
+                            QrPrimaryButton(
+                                text = stringResource(R.string.open_fullscreen),
+                                onClick = { onOpenFullscreen(current.id) },
+                                icon = Icons.Filled.OpenInFull,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
                         QrTonalButton(
                             text = stringResource(R.string.share),
                             onClick = {
@@ -221,16 +248,6 @@ fun DetailsScreen(
                             },
                             icon = Icons.Filled.Share,
                             modifier = Modifier.weight(1f),
-                        )
-                    }
-                    if (bank.isLaunchable) {
-                        QrTonalButton(
-                            text = stringResource(R.string.open_bank_named, bank.displayName),
-                            onClick = {
-                                scope.launch { launchBankApp(context, bank, snackbarHostState) }
-                            },
-                            icon = Icons.AutoMirrored.Filled.OpenInNew,
-                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 }
@@ -380,26 +397,73 @@ private fun InfoRow(
     }
 }
 
-/** Launches the selected banking app's regular launcher activity; never touches its content. */
-private suspend fun launchBankApp(
-    context: Context,
+/** Primary Pay button plus a one-line hint. Pay only opens the bank app; it never starts a payment. */
+@Composable
+private fun PayAction(
     bank: BankApp,
-    snackbarHostState: SnackbarHostState,
+    paying: Boolean,
+    onPay: () -> Unit,
 ) {
-    when (val result = BankAppLauncher.prepare(bank, context.packageManager::getLaunchIntentForPackage)) {
-        is BankLaunchResult.Ready -> try {
-            context.startActivity(result.intent)
-        } catch (e: ActivityNotFoundException) {
-            snackbarHostState.showSnackbar(context.getString(R.string.bank_app_launch_failed, bank.displayName))
-        } catch (e: SecurityException) {
-            snackbarHostState.showSnackbar(context.getString(R.string.bank_app_launch_failed, bank.displayName))
+    val strategy = BankLaunchStrategies.forBank(bank)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        QrPrimaryButton(
+            text = stringResource(R.string.pay_with_bank, bank.displayName),
+            onClick = onPay,
+            icon = Icons.Filled.QrCodeScanner,
+            loading = paying,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(
+            modifier = Modifier.padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            BankLogo(bank = bank, height = 32.dp)
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = bank.displayName,
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                Text(
+                    text = stringResource(
+                        if (strategy.supportsDirectScanner) R.string.pay_hint_direct else strategy.fallbackHintRes,
+                        bank.displayName,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
-        BankLaunchResult.Unsupported ->
-            snackbarHostState.showSnackbar(context.getString(R.string.bank_app_launch_failed, bank.displayName))
-        BankLaunchResult.NotInstalled -> {
-            val storeUrl = bank.playStoreUrl
+    }
+}
+
+/** Turns a Smart Launch outcome into the lightest feedback that fits (nothing, toast or snackbar). */
+private suspend fun handlePayResult(
+    context: Context,
+    result: SmartLaunchResult,
+    snackbarHostState: SnackbarHostState,
+    onRetry: () -> Unit,
+) {
+    when (result) {
+        is SmartLaunchResult.ScannerOpened -> Unit
+
+        // The bank app is now in front, so a toast (not a snackbar) is what the user can still see.
+        is SmartLaunchResult.Fallback -> Toast.makeText(
+            context,
+            context.getString(
+                BankLaunchStrategies.forBank(result.bank).fallbackToastRes,
+                result.bank.displayName,
+            ),
+            Toast.LENGTH_LONG,
+        ).show()
+
+        SmartLaunchResult.NoBankLinked ->
+            snackbarHostState.showSnackbar(context.getString(R.string.pay_no_bank))
+
+        is SmartLaunchResult.NotInstalled -> {
+            val storeUrl = result.bank.playStoreUrl
             val outcome = snackbarHostState.showSnackbar(
-                message = context.getString(R.string.bank_app_not_installed, bank.displayName),
+                message = context.getString(R.string.bank_app_not_installed, result.bank.displayName),
                 actionLabel = storeUrl?.let { context.getString(R.string.open_play_store) },
             )
             if (outcome == SnackbarResult.ActionPerformed && storeUrl != null) {
@@ -409,6 +473,31 @@ private suspend fun launchBankApp(
                     snackbarHostState.showSnackbar(context.getString(R.string.play_store_unavailable))
                 }
             }
+        }
+
+        is SmartLaunchResult.Unavailable -> {
+            val outcome = snackbarHostState.showSnackbar(
+                message = context.getString(R.string.bank_app_unavailable, result.bank.displayName),
+                actionLabel = context.getString(R.string.bank_app_info),
+            )
+            val pkg = result.bank.packageName
+            if (outcome == SnackbarResult.ActionPerformed && pkg != null) {
+                try {
+                    context.startActivity(
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", pkg, null)),
+                    )
+                } catch (e: ActivityNotFoundException) {
+                    snackbarHostState.showSnackbar(context.getString(R.string.bank_app_launch_failed, result.bank.displayName))
+                }
+            }
+        }
+
+        is SmartLaunchResult.Failed -> {
+            val outcome = snackbarHostState.showSnackbar(
+                message = context.getString(R.string.bank_app_launch_failed, result.bank.displayName),
+                actionLabel = context.getString(R.string.try_again),
+            )
+            if (outcome == SnackbarResult.ActionPerformed) onRetry()
         }
     }
 }

@@ -195,7 +195,6 @@
 
     <!-- Details -->
     <string name="details_title">QR details</string>
-    <string name="open_bank_named">Open %1$s</string>
     <string name="tap_to_enlarge">Tap to enlarge</string>
     <string name="section_information">Information</string>
 
@@ -237,4 +236,18 @@
     <string name="privacy_desc">How your data is stored</string>
     <string name="licenses_desc">Libraries used in this app</string>
     <string name="about_tagline">Private, offline QR storage</string>
+
+    <!-- Smart Launch (Pay) -->
+    <string name="pay_with_bank">Pay with %1$s</string>
+    <string name="pay_hint_fallback">Opens %1$s. Choose Scan or Scan QR there to scan the merchant\'s code. QR Vault never makes payments; you confirm everything in the bank app.</string>
+    <string name="pay_hint_direct">Opens the QR scanner in %1$s. QR Vault never makes payments; you confirm everything in the bank app.</string>
+    <string name="pay_hint_tng">Opens %1$s. Tap Scan on its home screen to scan the merchant\'s QR code. QR Vault never makes payments; you confirm everything in the app.</string>
+    <string name="pay_toast_tng">Tap Scan on the %1$s home screen</string>
+    <string name="pay_hint_paypal">Opens PayPal. Tap the QR code icon at the top right to scan a PayPal QR code (availability varies by country). QR Vault never makes payments; you confirm everything in PayPal.</string>
+    <string name="pay_toast_paypal">Tap the QR code icon at the top right of PayPal</string>
+    <string name="pay_toast_fallback">Look for Scan or Scan QR in %1$s</string>
+    <string name="pay_no_bank">Link a banking app to this QR to use Pay.</string>
+    <string name="bank_app_unavailable">%1$s is disabled or cannot be opened right now.</string>
+    <string name="bank_app_info">App info</string>
+
 </resources>

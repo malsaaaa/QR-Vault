@@ -16,6 +16,8 @@
         <package android:name="my.com.hongleongconnect.mobileconnect" />
         <package android:name="com.ambank.ambankonline" />
         <package android:name="com.bsn.mybsn" />
+        <package android:name="my.com.tngdigital.ewallet" />
+        <package android:name="com.paypal.android.p2pmobile" />
     </queries>
 
     <application
@@ -52,4 +54,4 @@
         </provider>
     </application>
 
-</manifest>
+</manifest>

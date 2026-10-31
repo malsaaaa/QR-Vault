@@ -48,6 +48,23 @@ class BankAppTest {
     }
 
     @Test
+    fun `TNG eWallet and PayPal are selectable with their verified packages`() {
+        assertEquals("my.com.tngdigital.ewallet", BankApp.TNG_EWALLET.packageName)
+        assertEquals("com.paypal.android.p2pmobile", BankApp.PAYPAL.packageName)
+        assertEquals("Touch 'n Go eWallet", BankApp.TNG_EWALLET.displayName)
+        assertEquals("PayPal", BankApp.PAYPAL.displayName)
+        assertTrue(BankApp.TNG_EWALLET.isLaunchable && BankApp.PAYPAL.isLaunchable)
+        assertEquals(BankApp.TNG_EWALLET, BankApp.fromKey("TNG_EWALLET"))
+        assertEquals(BankApp.PAYPAL, BankApp.fromKey("PAYPAL"))
+    }
+
+    @Test
+    fun `existing persisted keys are unchanged`() {
+        listOf("NONE", "MAYBANK", "CIMB", "RHB", "PUBLIC_BANK", "HONG_LEONG", "AMBANK", "BSN", "OTHER")
+            .forEach { assertEquals(it, BankApp.fromKey(it).key) }
+    }
+
+    @Test
     fun `unsupported bank never queries the package manager`() {
         var queried = false
         val result = BankAppLauncher.prepare(BankApp.OTHER) { queried = true; null }

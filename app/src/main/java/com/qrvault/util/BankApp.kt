@@ -3,7 +3,7 @@ package com.qrvault.util
 import android.content.Intent
 
 /**
- * Banking / payment apps a QR item can be associated with.
+ * Banking / e-wallet / payment apps a QR item can be associated with.
  *
  * [packageName] values were checked against the official Google Play listing
  * (play.google.com/store/apps/details?id=<package>). Entries without a package
@@ -22,6 +22,8 @@ enum class BankApp(
     HONG_LEONG("HONG_LEONG", "Hong Leong", "my.com.hongleongconnect.mobileconnect"),
     AMBANK("AMBANK", "AmBank", "com.ambank.ambankonline"),
     BSN("BSN", "BSN", "com.bsn.mybsn"),
+    TNG_EWALLET("TNG_EWALLET", "Touch 'n Go eWallet", "my.com.tngdigital.ewallet"),
+    PAYPAL("PAYPAL", "PayPal", "com.paypal.android.p2pmobile"),
     OTHER("OTHER", "Other", null);
 
     val isLaunchable: Boolean get() = packageName != null

@@ -78,6 +78,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.qrvault.R
 import com.qrvault.ui.LocalAppContainer
+import com.qrvault.ui.components.BankLogo
 import com.qrvault.ui.components.CenteredContent
 import com.qrvault.ui.components.FormSection
 import com.qrvault.ui.components.QrPrimaryButton
@@ -465,16 +466,21 @@ private fun BankAppSection(
                     onClick = { onSelected(bank) },
                     enabled = enabled,
                     label = { Text(bank.displayName) },
-                    leadingIcon = if (isSelected) {
-                        {
-                            Icon(
-                                imageVector = Icons.Filled.Check,
-                                contentDescription = null,
-                                modifier = Modifier.size(FilterChipDefaults.IconSize),
-                            )
+                    leadingIcon = when {
+                        // Every real app shows its logo (or the generic fallback icon).
+                        bank != BankApp.NONE -> {
+                            { BankLogo(bank = bank, height = 24.dp) }
                         }
-                    } else {
-                        null
+                        isSelected -> {
+                            {
+                                Icon(
+                                    imageVector = Icons.Filled.Check,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(FilterChipDefaults.IconSize),
+                                )
+                            }
+                        }
+                        else -> null
                     },
                 )
             }

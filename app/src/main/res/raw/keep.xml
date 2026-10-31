@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Bank logos are looked up by name at runtime (see BankLogos), so resource shrinking must not
+  remove them as "unused".
+-->
+<resources
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/bank_logo_*" />
