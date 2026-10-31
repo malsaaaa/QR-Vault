@@ -1,45 +1,44 @@
 package com.qrvault.ui.screens.details
 
-import android.content.Context
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.AccountBalance
+import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.filled.Update
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,24 +48,37 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.compose.AsyncImage
 import com.qrvault.R
 import com.qrvault.ui.LocalAppContainer
+import com.qrvault.ui.components.CenteredContent
+import com.qrvault.ui.components.DeleteQrDialog
+import com.qrvault.ui.components.QrPrimaryButton
+import com.qrvault.ui.components.QrSurface
+import com.qrvault.ui.components.QrThumbnail
+import com.qrvault.ui.components.QrTonalButton
+import com.qrvault.ui.components.QrTopBar
+import com.qrvault.ui.components.SectionLabel
 import com.qrvault.ui.screens.details.DetailsViewModel.DetailsEvent
+import com.qrvault.ui.theme.ImmersiveBlack
+import com.qrvault.ui.theme.ImmersiveOnBlack
+import com.qrvault.ui.theme.QrPaper
 import com.qrvault.util.BankApp
 import com.qrvault.util.BankAppLauncher
 import com.qrvault.util.BankLaunchResult
 import com.qrvault.util.DateFormatters
 import kotlinx.coroutines.launch
+import java.io.File
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DetailsScreen(
     itemId: Long,
@@ -95,14 +107,24 @@ fun DetailsScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(item?.name.orEmpty()) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.back),
-                        )
+            QrTopBar(
+                title = stringResource(R.string.details_title),
+                onBack = onBack,
+                actions = {
+                    if (item != null) {
+                        IconButton(onClick = { item?.let { onEdit(it.id) } }) {
+                            Icon(
+                                imageVector = Icons.Filled.Edit,
+                                contentDescription = stringResource(R.string.edit),
+                            )
+                        }
+                        IconButton(onClick = { showDeleteDialog = true }) {
+                            Icon(
+                                imageVector = Icons.Filled.Delete,
+                                contentDescription = stringResource(R.string.delete),
+                                tint = MaterialTheme.colorScheme.error,
+                            )
+                        }
                     }
                 },
             )
@@ -111,208 +133,253 @@ fun DetailsScreen(
     ) { padding ->
         val current = item
         if (current == null) {
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
+                contentAlignment = Alignment.Center,
             ) {
-                Text(stringResource(R.string.not_available))
+                Text(
+                    text = stringResource(R.string.not_available),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             return@Scaffold
         }
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-        ) {
-            Surface(
+        val bank = BankApp.fromKey(current.bankApp)
+        val imageFile = remember(current.imagePath) {
+            container.imageStorage.fileFor(current.imagePath)
+        }
+
+        CenteredContent(modifier = Modifier.padding(padding)) {
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onOpenFullscreen(current.id) },
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant,
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
-                AsyncImage(
-                    model = container.imageStorage.fileFor(current.imagePath),
-                    contentDescription = stringResource(
+                QrHero(
+                    imageFile = imageFile,
+                    description = stringResource(
                         R.string.content_desc_qr_item,
                         current.provider,
                         current.name,
                     ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(280.dp),
-                    contentScale = ContentScale.Fit,
-                )
-            }
-
-            Spacer(Modifier.height(20.dp))
-
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(
                     onClick = { onOpenFullscreen(current.id) },
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Icon(Icons.Filled.OpenInFull, contentDescription = null)
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.open_fullscreen))
-                }
-                OutlinedButton(
-                    onClick = {
-                        val intent = viewModel.createShareIntent(context)
-                        if (intent != null) {
-                            context.startActivity(
-                                Intent.createChooser(
-                                    intent,
-                                    context.getString(R.string.share_qr),
-                                ),
-                            )
-                        } else {
-                            scope.launch {
-                                snackbarHostState.showSnackbar(context.getString(R.string.share_failed))
-                            }
-                        }
-                    },
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Icon(Icons.Filled.Share, contentDescription = null)
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.share))
-                }
-            }
-
-            val bank = BankApp.fromKey(current.bankApp)
-            if (bank.isLaunchable) {
-                Spacer(Modifier.height(12.dp))
-                OutlinedButton(
-                    onClick = {
-                        scope.launch { launchBankApp(context, bank, snackbarHostState) }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.open_banking_app))
-                }
-            }
-
-            Spacer(Modifier.height(24.dp))
-
-            Text(
-                text = current.name,
-                style = MaterialTheme.typography.headlineSmall,
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = current.provider,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Medium,
-            )
-
-            Spacer(Modifier.height(8.dp))
-
-            if (current.description.isNullOrBlank()) {
-                Text(
-                    text = stringResource(R.string.no_description),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            } else {
-                Text(
-                    text = current.description,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
 
-            Spacer(Modifier.height(16.dp))
-            HorizontalDivider()
-            Spacer(Modifier.height(16.dp))
-
-            InfoRow(label = stringResource(R.string.created), value = DateFormatters.format(current.createdAt))
-            Spacer(Modifier.height(8.dp))
-            InfoRow(label = stringResource(R.string.updated), value = DateFormatters.format(current.updatedAt))
-
-            Spacer(Modifier.height(28.dp))
-
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(
-                    onClick = { onEdit(current.id) },
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Icon(Icons.Filled.Edit, contentDescription = null)
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.edit))
-                }
-                OutlinedButton(
-                    onClick = { showDeleteDialog = true },
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Icon(
-                        Icons.Filled.Delete,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.error,
-                    )
-                    Spacer(Modifier.width(6.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        stringResource(R.string.delete),
-                        color = MaterialTheme.colorScheme.error,
+                        text = current.name,
+                        style = MaterialTheme.typography.headlineSmall,
+                        modifier = Modifier.semantics { heading() },
                     )
+                    ProviderPill(provider = current.provider)
+                    if (current.description.isNullOrBlank()) {
+                        Text(
+                            text = stringResource(R.string.no_description),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        Text(
+                            text = current.description,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
                 }
+
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        QrPrimaryButton(
+                            text = stringResource(R.string.open_fullscreen),
+                            onClick = { onOpenFullscreen(current.id) },
+                            icon = Icons.Filled.OpenInFull,
+                            modifier = Modifier.weight(1f),
+                        )
+                        QrTonalButton(
+                            text = stringResource(R.string.share),
+                            onClick = {
+                                val intent = viewModel.createShareIntent(context)
+                                if (intent != null) {
+                                    context.startActivity(
+                                        Intent.createChooser(
+                                            intent,
+                                            context.getString(R.string.share_qr),
+                                        ),
+                                    )
+                                } else {
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar(
+                                            context.getString(R.string.share_failed),
+                                        )
+                                    }
+                                }
+                            },
+                            icon = Icons.Filled.Share,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    if (bank.isLaunchable) {
+                        QrTonalButton(
+                            text = stringResource(R.string.open_bank_named, bank.displayName),
+                            onClick = {
+                                scope.launch { launchBankApp(context, bank, snackbarHostState) }
+                            },
+                            icon = Icons.AutoMirrored.Filled.OpenInNew,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SectionLabel(stringResource(R.string.section_information))
+                    QrSurface(modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                            InfoRow(
+                                icon = Icons.Filled.CalendarToday,
+                                label = stringResource(R.string.created),
+                                value = DateFormatters.format(current.createdAt),
+                            )
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            InfoRow(
+                                icon = Icons.Filled.Update,
+                                label = stringResource(R.string.updated),
+                                value = DateFormatters.format(current.updatedAt),
+                            )
+                        }
+                    }
+                }
+
+                Spacer(Modifier.size(8.dp))
             }
         }
     }
 
     if (showDeleteDialog) {
-        AlertDialog(
-            onDismissRequest = { showDeleteDialog = false },
-            title = { Text(stringResource(R.string.delete_title)) },
-            text = { Text(stringResource(R.string.delete_body, item?.name.orEmpty())) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showDeleteDialog = false
-                        viewModel.delete()
-                    },
+        DeleteQrDialog(
+            name = item?.name.orEmpty(),
+            onConfirm = {
+                showDeleteDialog = false
+                viewModel.delete()
+            },
+            onDismiss = { showDeleteDialog = false },
+        )
+    }
+}
+
+/** The QR image, large and centered on a white tile. Tapping opens the fullscreen viewer. */
+@Composable
+private fun QrHero(
+    imageFile: File,
+    description: String,
+    onClick: () -> Unit,
+) {
+    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Surface(
+            onClick = onClick,
+            modifier = Modifier
+                .widthIn(max = 360.dp)
+                .fillMaxWidth()
+                .aspectRatio(1f),
+            shape = MaterialTheme.shapes.large,
+            color = QrPaper,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            shadowElevation = 2.dp,
+        ) {
+            Box {
+                QrThumbnail(
+                    imageFile = imageFile,
+                    modifier = Modifier.fillMaxSize(),
+                    contentDescription = description,
+                    inset = 16.dp,
+                )
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(10.dp),
+                    shape = CircleShape,
+                    color = ImmersiveBlack.copy(alpha = 0.6f),
                 ) {
-                    Text(
-                        stringResource(R.string.delete),
-                        color = MaterialTheme.colorScheme.error,
+                    Icon(
+                        imageVector = Icons.Filled.OpenInFull,
+                        contentDescription = null,
+                        tint = ImmersiveOnBlack,
+                        modifier = Modifier
+                            .padding(8.dp)
+                            .size(18.dp),
                     )
                 }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteDialog = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            },
-        )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProviderPill(provider: String) {
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.AccountBalance,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = provider,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
 @Composable
 private fun InfoRow(
+    icon: ImageVector,
     label: String,
     value: String,
 ) {
-    Row(modifier = Modifier.fillMaxWidth()) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
+        )
+        Spacer(Modifier.width(12.dp))
         Text(
             text = label,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
+        Spacer(Modifier.width(12.dp))
         Text(
             text = value,
             style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1.4f),
         )
     }
 }
+
 /** Launches the selected banking app's regular launcher activity; never touches its content. */
 private suspend fun launchBankApp(
     context: Context,

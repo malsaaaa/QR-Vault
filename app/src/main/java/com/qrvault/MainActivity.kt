@@ -1,10 +1,13 @@
 package com.qrvault
 
+import android.graphics.Color
 import android.os.Bundle
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -29,6 +32,25 @@ class MainActivity : FragmentActivity() {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
+
+            // Keep status / navigation bar icon colours in step with the *app* theme, not just the
+            // system theme (otherwise a Light app theme on a dark system gets unreadable icons).
+            DisposableEffect(darkTheme) {
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.auto(
+                        lightScrim = Color.TRANSPARENT,
+                        darkScrim = Color.TRANSPARENT,
+                        detectDarkMode = { darkTheme },
+                    ),
+                    navigationBarStyle = SystemBarStyle.auto(
+                        lightScrim = Color.argb(0xE6, 0xFF, 0xFF, 0xFF),
+                        darkScrim = Color.argb(0x80, 0x1B, 0x1B, 0x1B),
+                        detectDarkMode = { darkTheme },
+                    ),
+                )
+                onDispose { }
+            }
+
             CompositionLocalProvider(LocalAppContainer provides container) {
                 QrVaultTheme(darkTheme = darkTheme) {
                     val locked by container.lockController.locked.collectAsStateWithLifecycle()

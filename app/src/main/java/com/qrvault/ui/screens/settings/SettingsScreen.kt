@@ -1,65 +1,84 @@
 package com.qrvault.ui.screens.settings
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Fingerprint
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PrivacyTip
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.qrvault.BuildConfig
 import com.qrvault.R
+import com.qrvault.security.BiometricSupport
 import com.qrvault.ui.LocalAppContainer
+import com.qrvault.ui.components.CenteredContent
+import com.qrvault.ui.components.QrSurface
+import com.qrvault.ui.components.QrTopBar
+import com.qrvault.ui.components.SectionLabel
 import com.qrvault.util.AutoLockOption
 import com.qrvault.util.ThemeMode
 import com.qrvault.util.ViewMode
+import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
@@ -69,18 +88,14 @@ fun SettingsScreen(
     val container = LocalAppContainer.current
     val context = LocalContext.current
     val settings by viewModel.settings.collectAsStateWithLifecycle()
-    val locked by container.lockController.locked.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    val biometricAvailable = remember {
-        com.qrvault.security.BiometricSupport.hasBiometric(context)
-    }
-    val deviceSecure = remember {
-        com.qrvault.security.BiometricSupport.isDeviceSecure(context)
-    }
+    val biometricAvailable = remember { BiometricSupport.hasBiometric(context) }
+    val deviceSecure = remember { BiometricSupport.isDeviceSecure(context) }
 
     var privacyDialog by remember { mutableStateOf(false) }
     var licensesDialog by remember { mutableStateOf(false) }
+    var autoLockSheet by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.messages.collect { res ->
@@ -90,178 +105,168 @@ fun SettingsScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.settings_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.back),
-                        )
-                    }
-                },
+            QrTopBar(
+                title = stringResource(R.string.settings_title),
+                onBack = onBack,
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-        ) {
-            item {
-                SectionHeader(stringResource(R.string.section_security))
-            }
-            item {
-                SwitchRow(
-                    title = stringResource(R.string.app_lock),
-                    description = stringResource(R.string.app_lock_desc),
-                    checked = settings.lockEnabled,
-                    onCheckedChange = { viewModel.setLockEnabled(it, context) },
-                )
-            }
-            if (settings.lockEnabled) {
-                item {
-                    AutoLockRow(
-                        selectedMillis = settings.autoLockMillis,
-                        onSelect = viewModel::setAutoLockMillis,
-                    )
-                }
-                item {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp),
+        CenteredContent(modifier = Modifier.padding(padding)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+            ) {
+                // ---- Appearance -------------------------------------------------------
+                SettingsGroup(title = stringResource(R.string.section_appearance)) {
+                    SettingBlock(
+                        icon = Icons.Filled.Palette,
+                        title = stringResource(R.string.theme_mode),
+                        description = stringResource(R.string.theme_mode_desc),
                     ) {
-                        OutlinedButton(onClick = { container.lockController.lockNow() }) {
-                            Icon(Icons.Filled.Lock, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.lock_now))
-                        }
+                        SegmentedChoice(
+                            options = ThemeMode.entries,
+                            selected = settings.themeMode,
+                            label = { mode ->
+                                if (mode == ThemeMode.SYSTEM) {
+                                    stringResource(R.string.theme_system_short)
+                                } else {
+                                    stringResource(mode.labelRes)
+                                }
+                            },
+                            onSelect = viewModel::setThemeMode,
+                        )
                     }
                 }
-                item {
+
+                // ---- Collection -------------------------------------------------------
+                SettingsGroup(title = stringResource(R.string.section_collection)) {
+                    SettingBlock(
+                        icon = Icons.Filled.GridView,
+                        title = stringResource(R.string.default_view),
+                        description = stringResource(R.string.default_view_desc),
+                    ) {
+                        SegmentedChoice(
+                            options = ViewMode.entries,
+                            selected = settings.defaultViewMode,
+                            label = { mode -> stringResource(mode.labelRes) },
+                            onSelect = viewModel::setDefaultView,
+                        )
+                    }
+                    SettingsDivider()
                     SwitchRow(
-                        title = stringResource(R.string.use_biometric),
-                        description = stringResource(R.string.use_biometric_desc),
-                        checked = settings.biometricEnabled && biometricAvailable,
-                        enabled = biometricAvailable,
-                        onCheckedChange = viewModel::setBiometricEnabled,
+                        icon = Icons.Filled.Delete,
+                        title = stringResource(R.string.confirm_before_delete),
+                        description = stringResource(R.string.confirm_before_delete_desc),
+                        checked = settings.confirmDelete,
+                        onCheckedChange = viewModel::setConfirmDelete,
                     )
                 }
-                if (!biometricAvailable) {
-                    item {
-                        Text(
-                            text = stringResource(R.string.biometric_unavailable),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                        )
-                    }
-                }
-                if (!deviceSecure) {
-                    item {
-                        Text(
-                            text = stringResource(R.string.security_not_available),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                        )
-                    }
-                }
-            }
-            item {
-                SettingRow(
-                    title = if (settings.pinSet) stringResource(R.string.change_pin)
-                    else stringResource(R.string.set_pin),
-                    onClick = onPinSetup,
-                    leading = { Icon(Icons.Filled.Key, contentDescription = null) },
-                    trailing = { ChevronRight() },
-                )
-            }
 
-            item {
-                SectionHeader(stringResource(R.string.section_appearance))
-            }
-            item {
-                Column(Modifier.padding(horizontal = 16.dp)) {
-                    Text(
-                        text = stringResource(R.string.theme_mode),
-                        style = MaterialTheme.typography.titleMedium,
+                // ---- Security & privacy ----------------------------------------------
+                SettingsGroup(title = stringResource(R.string.section_security_privacy)) {
+                    SwitchRow(
+                        icon = Icons.Filled.Lock,
+                        title = stringResource(R.string.app_lock),
+                        description = stringResource(R.string.app_lock_desc),
+                        checked = settings.lockEnabled,
+                        onCheckedChange = { viewModel.setLockEnabled(it, context) },
                     )
-                    ThemeMode.entries.forEach { mode ->
-                        RadioRow(
-                            label = stringResource(mode.labelRes),
-                            selected = settings.themeMode == mode,
-                            onClick = { viewModel.setThemeMode(mode) },
+                    if (settings.lockEnabled) {
+                        SettingsDivider()
+                        NavigationRow(
+                            icon = Icons.Filled.Timer,
+                            title = stringResource(R.string.auto_lock),
+                            value = stringResource(AutoLockOption.fromMillis(settings.autoLockMillis).labelRes),
+                            onClick = { autoLockSheet = true },
+                        )
+                        SettingsDivider()
+                        SwitchRow(
+                            icon = Icons.Filled.Fingerprint,
+                            title = stringResource(R.string.use_biometric),
+                            description = stringResource(R.string.use_biometric_desc),
+                            checked = settings.biometricEnabled && biometricAvailable,
+                            enabled = biometricAvailable,
+                            onCheckedChange = viewModel::setBiometricEnabled,
+                        )
+                        if (!biometricAvailable) {
+                            SettingsNote(text = stringResource(R.string.biometric_unavailable))
+                        }
+                        if (!deviceSecure) {
+                            SettingsNote(
+                                text = stringResource(R.string.security_not_available),
+                                isError = true,
+                            )
+                        }
+                        SettingsDivider()
+                        NavigationRow(
+                            icon = Icons.Filled.Lock,
+                            title = stringResource(R.string.lock_now),
+                            description = stringResource(R.string.lock_now_desc),
+                            onClick = { container.lockController.lockNow() },
                         )
                     }
-                }
-            }
-
-            item {
-                SectionHeader(stringResource(R.string.section_behavior))
-            }
-            item {
-                Column(Modifier.padding(horizontal = 16.dp)) {
-                    Text(
-                        text = stringResource(R.string.default_view),
-                        style = MaterialTheme.typography.titleMedium,
+                    SettingsDivider()
+                    NavigationRow(
+                        icon = Icons.Filled.Key,
+                        title = stringResource(if (settings.pinSet) R.string.change_pin else R.string.set_pin),
+                        description = stringResource(
+                            if (settings.pinSet) R.string.change_pin_desc else R.string.set_pin_desc,
+                        ),
+                        onClick = onPinSetup,
                     )
-                    ViewMode.entries.forEach { mode ->
-                        RadioRow(
-                            label = stringResource(mode.labelRes),
-                            selected = settings.defaultViewMode == mode,
-                            onClick = { viewModel.setDefaultView(mode) },
-                        )
-                    }
                 }
-            }
-            item {
-                SwitchRow(
-                    title = stringResource(R.string.confirm_before_delete),
-                    description = stringResource(R.string.confirm_before_delete_desc),
-                    checked = settings.confirmDelete,
-                    onCheckedChange = viewModel::setConfirmDelete,
-                )
-            }
 
-            item {
-                SectionHeader(stringResource(R.string.section_about))
+                // ---- About ------------------------------------------------------------
+                SettingsGroup(title = stringResource(R.string.section_about)) {
+                    NavigationRow(
+                        icon = Icons.Filled.Info,
+                        title = stringResource(R.string.version, BuildConfig.VERSION_NAME),
+                        description = stringResource(R.string.about_tagline),
+                        onClick = null,
+                    )
+                    SettingsDivider()
+                    NavigationRow(
+                        icon = Icons.Filled.PrivacyTip,
+                        title = stringResource(R.string.privacy),
+                        description = stringResource(R.string.privacy_desc),
+                        onClick = { privacyDialog = true },
+                    )
+                    SettingsDivider()
+                    NavigationRow(
+                        icon = Icons.Filled.Description,
+                        title = stringResource(R.string.licenses),
+                        description = stringResource(R.string.licenses_desc),
+                        onClick = { licensesDialog = true },
+                    )
+                }
+
+                Spacer(Modifier.height(8.dp))
             }
-            item {
-                SettingRow(
-                    title = stringResource(R.string.version, BuildConfig.VERSION_NAME),
-                    leading = { Icon(Icons.Filled.Info, contentDescription = null) },
-                )
-            }
-            item {
-                SettingRow(
-                    title = stringResource(R.string.privacy),
-                    onClick = { privacyDialog = true },
-                    leading = { Icon(Icons.Filled.PrivacyTip, contentDescription = null) },
-                    trailing = { ChevronRight() },
-                )
-            }
-            item {
-                SettingRow(
-                    title = stringResource(R.string.licenses),
-                    onClick = { licensesDialog = true },
-                    leading = { Icon(Icons.Filled.Info, contentDescription = null) },
-                    trailing = { ChevronRight() },
-                )
-            }
-            item { Spacer(Modifier.height(24.dp)) }
         }
+    }
+
+    if (autoLockSheet) {
+        AutoLockSheet(
+            selectedMillis = settings.autoLockMillis,
+            onSelect = viewModel::setAutoLockMillis,
+            onDismiss = { autoLockSheet = false },
+        )
     }
 
     if (privacyDialog) {
         AlertDialog(
             onDismissRequest = { privacyDialog = false },
+            icon = { Icon(Icons.Filled.PrivacyTip, contentDescription = null) },
             title = { Text(stringResource(R.string.privacy)) },
             text = { Text(stringResource(R.string.privacy_body)) },
             confirmButton = {
-                TextButtonCompat { privacyDialog = false }
+                TextButton(onClick = { privacyDialog = false }) {
+                    Text(stringResource(R.string.close))
+                }
             },
         )
     }
@@ -272,26 +277,83 @@ fun SettingsScreen(
             title = { Text(stringResource(R.string.licenses)) },
             text = { Text(licenseText()) },
             confirmButton = {
-                TextButtonCompat { licensesDialog = false }
+                TextButton(onClick = { licensesDialog = false }) {
+                    Text(stringResource(R.string.close))
+                }
             },
         )
     }
 }
 
+// ---- Building blocks --------------------------------------------------------------------
+
 @Composable
-private fun SectionHeader(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+private fun SettingsGroup(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionLabel(title)
+        QrSurface(modifier = Modifier.fillMaxWidth()) {
+            Column(content = content)
+        }
+    }
+}
+
+@Composable
+private fun SettingsDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(start = 64.dp),
+        color = MaterialTheme.colorScheme.outlineVariant,
     )
 }
 
 @Composable
+private fun IconTile(icon: ImageVector) {
+    Surface(
+        modifier = Modifier.size(36.dp),
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun RowTexts(
+    title: String,
+    description: String?,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier,
+) {
+    val alpha = if (enabled) 1f else 0.5f
+    Column(modifier = modifier) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha),
+        )
+        if (description != null) {
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha),
+            )
+        }
+    }
+}
+
+@Composable
 private fun SwitchRow(
+    icon: ImageVector,
     title: String,
     description: String?,
     checked: Boolean,
@@ -301,129 +363,184 @@ private fun SwitchRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = enabled) { onCheckedChange(!checked) }
+            .heightIn(min = 64.dp)
+            .toggleable(
+                value = checked,
+                enabled = enabled,
+                role = Role.Switch,
+                onValueChange = onCheckedChange,
+            )
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(text = title, style = MaterialTheme.typography.bodyLarge)
-            if (description != null) {
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
-    }
-}
-
-@Composable
-private fun AutoLockRow(
-    selectedMillis: Long?,
-    onSelect: (Long?) -> Unit,
-) {
-    val selected = AutoLockOption.fromMillis(selectedMillis)
-    var expanded by remember { mutableStateOf(false) }
-
-    Box(Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { expanded = true }
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(text = stringResource(R.string.auto_lock), style = MaterialTheme.typography.bodyLarge)
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = stringResource(selected.labelRes),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            AutoLockOption.ordered.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(option.labelRes)) },
-                    onClick = {
-                        expanded = false
-                        onSelect(option.millis)
-                    },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun RadioRow(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RadioButton(
-            selected = selected,
-            onClick = onClick,
-            colors = RadioButtonDefaults.colors(),
-        )
-        Spacer(Modifier.width(8.dp))
-        Text(text = label, style = MaterialTheme.typography.bodyLarge)
-    }
-}
-
-@Composable
-private fun SettingRow(
-    title: String,
-    onClick: (() -> Unit)? = null,
-    leading: @Composable (() -> Unit)? = null,
-    trailing: (@Composable () -> Unit)? = null,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (leading != null) {
-            leading()
-            Spacer(Modifier.width(12.dp))
-        }
-        Text(
-            text = title,
-            style = MaterialTheme.typography.bodyLarge,
+        IconTile(icon)
+        Spacer(Modifier.width(16.dp))
+        RowTexts(
+            title = title,
+            description = description,
+            enabled = enabled,
             modifier = Modifier.weight(1f),
         )
-        if (trailing != null) trailing()
+        Spacer(Modifier.width(12.dp))
+        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+    }
+}
+
+/** A tappable row with an optional trailing value and chevron. Non-interactive when [onClick] is null. */
+@Composable
+private fun NavigationRow(
+    icon: ImageVector,
+    title: String,
+    onClick: (() -> Unit)?,
+    description: String? = null,
+    value: String? = null,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconTile(icon)
+        Spacer(Modifier.width(16.dp))
+        RowTexts(title = title, description = description, modifier = Modifier.weight(1f))
+        if (value != null) {
+            Spacer(Modifier.width(12.dp))
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.secondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (onClick != null) {
+            Icon(
+                imageVector = Icons.Filled.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** A setting whose control sits below its label (e.g. a segmented choice). */
+@Composable
+private fun SettingBlock(
+    icon: ImageVector,
+    title: String,
+    description: String?,
+    control: @Composable () -> Unit,
+) {
+    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconTile(icon)
+            Spacer(Modifier.width(16.dp))
+            RowTexts(title = title, description = description, modifier = Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(14.dp))
+        control()
     }
 }
 
 @Composable
-private fun ChevronRight() {
-    Icon(
-        Icons.Filled.ChevronRight,
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+private fun SettingsNote(
+    text: String,
+    isError: Boolean = false,
+) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 64.dp, end = 16.dp, bottom = 10.dp),
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TextButtonCompat(onClick: () -> Unit) {
-    androidx.compose.material3.TextButton(onClick = onClick) {
-        Text(stringResource(R.string.close))
+private fun <T> SegmentedChoice(
+    options: List<T>,
+    selected: T,
+    label: @Composable (T) -> String,
+    onSelect: (T) -> Unit,
+) {
+    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+        options.forEachIndexed { index, option ->
+            SegmentedButton(
+                selected = option == selected,
+                onClick = { onSelect(option) },
+                shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
+            ) {
+                Text(
+                    text = label(option),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AutoLockSheet(
+    selectedMillis: Long?,
+    onSelect: (Long?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState()
+    val scope = rememberCoroutineScope()
+    val selected = AutoLockOption.fromMillis(selectedMillis)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+    ) {
+        Column(modifier = Modifier.padding(bottom = 16.dp)) {
+            Text(
+                text = stringResource(R.string.auto_lock),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(horizontal = 24.dp),
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.auto_lock_desc),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 24.dp),
+            )
+            Spacer(Modifier.height(12.dp))
+            Column(modifier = Modifier.selectableGroup()) {
+                AutoLockOption.ordered.forEach { option ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 56.dp)
+                            .selectable(
+                                selected = option == selected,
+                                role = Role.RadioButton,
+                                onClick = {
+                                    onSelect(option.millis)
+                                    scope.launch { sheetState.hide() }.invokeOnCompletion {
+                                        if (!sheetState.isVisible) onDismiss()
+                                    }
+                                },
+                            )
+                            .padding(horizontal = 24.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = option == selected, onClick = null)
+                        Spacer(Modifier.width(16.dp))
+                        Text(
+                            text = stringResource(option.labelRes),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
