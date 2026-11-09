@@ -467,7 +467,7 @@ private fun BankAppSection(
                     enabled = enabled,
                     label = { Text(bank.displayName) },
                     leadingIcon = when {
-                        // Every real app shows its logo (or the generic fallback icon).
+                        // Every real app shows the generic bank icon (no brand logos are bundled).
                         bank != BankApp.NONE -> {
                             { BankLogo(bank = bank, height = 24.dp) }
                         }
