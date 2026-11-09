@@ -4,6 +4,15 @@ A private, offline QR-code vault for Android. Keep the QR codes you use every da
 
 Built with Kotlin, Jetpack Compose, Room and CameraX.
 
+<p>
+  <img src="docs/screenshots/home.jpg" width="23%" alt="Home screen with a grid of saved QR codes" />
+  <img src="docs/screenshots/add-qr.jpg" width="23%" alt="Add QR screen with gallery and camera options" />
+  <img src="docs/screenshots/settings.jpg" width="23%" alt="Settings with theme, app lock and auto-lock" />
+  <img src="docs/screenshots/lock.jpg" width="23%" alt="Lock screen with biometric unlock" />
+</p>
+
+> QR Vault is an independent project. It is **not affiliated with, endorsed by or sponsored by any bank or payment provider**, and it never makes, confirms or automates a payment. Bank and payment app names are trademarks of their respective owners and are used only to identify the app a QR code belongs to.
+
 ## Features
 
 **Store and organise**
@@ -15,7 +24,7 @@ Built with Kotlin, Jetpack Compose, Room and CameraX.
 - **Edit** and **delete** (with an optional confirmation dialog)
 
 **Banking and payment app launcher**
-- Link a QR to a banking or payment app, shown with its official logo
+- Link a QR to a banking or payment app
 - **Open Banking App** jumps straight to the linked app from the item
 - **Pay** opens the linked app and shows a hint on where its QR scanner is
 - Supported apps: Maybank / MAE, CIMB OCTO, RHB, Public Bank / MyPB, Hong Leong, AmBank, BSN, Touch 'n Go eWallet and PayPal
@@ -70,7 +79,7 @@ Built with Kotlin, Jetpack Compose, Room and CameraX.
 
 On Windows use `.\gradlew.bat` instead of `./gradlew`. Debug builds install as `com.qrvault.debug`, so they can sit next to a release build.
 
-Unit tests cover the Room schema migration, the repository, PIN security, form validation, QR processing, the bank app registry and launcher, and bank logo mapping.
+Unit tests cover the Room schema migration, the repository, PIN security, form validation, QR processing, and the bank app registry and launcher.
 
 ## Release signing
 
@@ -110,7 +119,7 @@ app/src/main/java/com/qrvault/
 ├── data/          # Room database, repository, DataStore settings, image storage
 ├── security/      # PIN encryption (Keystore), throttling, biometrics, app lock
 ├── ui/            # Compose UI
-│   ├── components/  # shared composables (QR card, bank logos, PIN pad, dialogs)
+│   ├── components/  # shared composables (QR card, bank icon, PIN pad, dialogs)
 │   ├── navigation/  # navigation graph and routes
 │   ├── screens/     # home, add, camera, details, viewer, lock, PIN setup, settings
 │   └── theme/       # colors, typography, dimensions, motion
@@ -121,9 +130,10 @@ app/src/main/java/com/qrvault/
 
 1. Add an entry to `BankApp` in `util/BankApp.kt` with a **stable `key`** (it is persisted, so never rename it) and the package id from the app's official Google Play listing.
 2. Add the package to the `<queries>` block in `AndroidManifest.xml`.
-3. Add a logo drawable (`bank_logo_<name>`) and map it in `ui/components/BankLogo.kt`.
-4. Optionally add a per-app launch strategy in `util/SmartBankLaunch.kt`. A direct-to-scanner deep link may only be added when the bank itself documents it; record the source next to it. Otherwise Pay falls back to opening the app and showing a hint.
+3. Optionally add a per-app launch strategy in `util/SmartBankLaunch.kt`. A direct-to-scanner deep link may only be added when the bank itself documents it; record the source next to it. Otherwise Pay falls back to opening the app and showing a hint.
+
+Do not add brand logos to the repository. They are trademarks of their owners and are not covered by this project's license.
 
 ## License
 
-Private project.
+[MIT](LICENSE) © 2026 malsaaaa. The license covers this project's code and assets only, not the names or trademarks of any bank or payment provider.
