@@ -44,7 +44,7 @@ class MainActivity : FragmentActivity() {
                     ),
                     navigationBarStyle = SystemBarStyle.auto(
                         lightScrim = Color.argb(0xE6, 0xFF, 0xFF, 0xFF),
-                        darkScrim = Color.argb(0x80, 0x1B, 0x1B, 0x1B),
+                        darkScrim = Color.argb(0x80, 0x00, 0x00, 0x00),
                         detectDarkMode = { darkTheme },
                     ),
                 )

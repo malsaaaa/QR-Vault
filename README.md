@@ -34,7 +34,7 @@ Built with Kotlin, Jetpack Compose, Room and CameraX.
 **Privacy and security**
 - **App lock** with a numeric PIN or **biometric** unlock (fingerprint / face / device credential)
 - **Auto-lock** when the app goes to the background (Immediately / 1 minute / 5 minutes / Never) and a manual "Lock now"
-- **Themes**: system default, light or dark
+- **Themes**: OLED dark by default (true black), or light, or follow the system
 - Fully offline: works without a network and never phones home
 
 ## Security

@@ -78,13 +78,13 @@ private val DarkColors = darkColorScheme(
     outline = DarkOutline,
     outlineVariant = DarkOutlineVariant,
     scrim = Color(0xFF000000),
-    surfaceBright = Color(0xFF2A3550),
+    surfaceBright = Color(0xFF232B3B),
     surfaceDim = DarkBackground,
-    surfaceContainerLowest = Color(0xFF060A13),
-    surfaceContainerLow = Color(0xFF0F1626),
-    surfaceContainer = Color(0xFF141C2E),
-    surfaceContainerHigh = Color(0xFF1B253A),
-    surfaceContainerHighest = Color(0xFF232E46),
+    surfaceContainerLowest = DarkBackground,
+    surfaceContainerLow = Color(0xFF0B0E15), // cards: barely above black, defined by the border
+    surfaceContainer = Color(0xFF10141D),
+    surfaceContainerHigh = Color(0xFF161B26),
+    surfaceContainerHighest = Color(0xFF1D2330),
 )
 
 /** Background of cards and grouped surfaces: a step above the screen background. */

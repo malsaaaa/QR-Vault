@@ -42,22 +42,24 @@ internal val LightOnErrorContainer = Color(0xFF410002)
 // ---- Dark -----------------------------------------------------------------------------
 internal val DarkPrimary = Color(0xFFB9CCEB)
 internal val DarkOnPrimary = Color(0xFF0B1F3A)
-internal val DarkPrimaryContainer = Color(0xFF1C3050)
+internal val DarkPrimaryContainer = Color(0xFF16263F)
 internal val DarkOnPrimaryContainer = Color(0xFFD9E5F8)
 internal val DarkSecondary = Color(0xFF5ED3CB)
 internal val DarkOnSecondary = Color(0xFF00302D)
-internal val DarkSecondaryContainer = Color(0xFF0E3F3D)
+internal val DarkSecondaryContainer = Color(0xFF0A3331)
 internal val DarkOnSecondaryContainer = Color(0xFFB6F0EA)
 internal val DarkTertiary = Color(0xFFE5C56E)
 internal val DarkOnTertiary = Color(0xFF3A2A00)
 internal val DarkTertiaryContainer = Color(0xFF574000)
 internal val DarkOnTertiaryContainer = Color(0xFFFFE9A8)
-internal val DarkBackground = Color(0xFF0A101C)
+// OLED: true black background so pixels switch off; depth comes from near-black steps and borders.
+// Text stays slightly off-white (no halation on black).
+internal val DarkBackground = Color(0xFF000000)
 internal val DarkOnBackground = Color(0xFFE7EBF3)
-internal val DarkSurfaceVariant = Color(0xFF232D42)
+internal val DarkSurfaceVariant = Color(0xFF1A202C)
 internal val DarkOnSurfaceVariant = Color(0xFFA3AEC2)
 internal val DarkOutline = Color(0xFF76829A)
-internal val DarkOutlineVariant = Color(0xFF263149)
+internal val DarkOutlineVariant = Color(0xFF252D3D)
 internal val DarkError = Color(0xFFFFB4AB)
 internal val DarkOnError = Color(0xFF690005)
 internal val DarkErrorContainer = Color(0xFF93000A)
@@ -98,10 +100,10 @@ internal val LightExtendedColors = ExtendedColors(
 internal val DarkExtendedColors = ExtendedColors(
     success = Color(0xFF6FD9A0),
     onSuccess = Color(0xFF00391F),
-    successContainer = Color(0xFF0F4A2E),
+    successContainer = Color(0xFF0B3A23),
     onSuccessContainer = Color(0xFFBDF0D2),
     warning = Color(0xFFF2C46B),
-    warningContainer = Color(0xFF4A3400),
+    warningContainer = Color(0xFF3A2900),
     onWarningContainer = Color(0xFFFFE3A8),
 )
 

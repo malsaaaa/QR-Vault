@@ -5,7 +5,7 @@ import com.qrvault.util.ThemeMode
 import com.qrvault.util.ViewMode
 
 data class AppSettings(
-    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val themeMode: ThemeMode = ThemeMode.DARK,
     val defaultViewMode: ViewMode = ViewMode.GRID,
     val confirmDelete: Boolean = true,
     val lockEnabled: Boolean = false,

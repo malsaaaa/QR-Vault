@@ -36,7 +36,7 @@ class SettingsRepository(
     val settings: Flow<AppSettings> = dataStore.data.map { prefs ->
         AppSettings(
             themeMode = ThemeMode.entries
-                .getOrElse(prefs[StoreKeys.themeMode] ?: ThemeMode.SYSTEM.ordinal) { ThemeMode.SYSTEM },
+                .getOrElse(prefs[StoreKeys.themeMode] ?: ThemeMode.DARK.ordinal) { ThemeMode.DARK },
             defaultViewMode = ViewMode.entries
                 .getOrElse(prefs[StoreKeys.defaultView] ?: ViewMode.GRID.ordinal) { ViewMode.GRID },
             confirmDelete = prefs[StoreKeys.confirmDelete] ?: true,
